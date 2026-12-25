@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6fa6d6">
+<title>精子の届き方シミュレーター｜SEEDS for FUTURE Patients</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yomogi&family=Klee+One:wght@400;600&family=Zen+Kurenaido&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<meta name="description" content="温度・pH・粘度・薬剤・光で精子の泳ぎ方を変え、形の違う3つの流路でどれだけ届くかを比べる試作シミュレーターです。">
+<style>
+:root{color-scheme:light;
+  --sky-top:#3f7cb8; --sky-mid:#6fa6d6; --sky-low:#a9d3ea; --sky-h:#e7f1e2;
+  --cloud:#fcf9f0; --paper:#ece2c9; --paper2:#f3ecda;
+  --far:#9cc47e; --mid:#7bae5a; --near:#588a3c;
+  --bg:#ece2c9; --fg:#33413a; --mut:#5c6b60; --line:#e3dccb;
+  --acc:#63bd57; --acc-d:#3f8f42; --card:#fff; --dish:#f7f3e8;
+  --c1:#4a90c2; --c2:#e0913a; --c3:#9166a6;
+  --brush:'Yomogi','Klee One',cursive; --pen:'Klee One','Zen Kurenaido',sans-serif;
+  --hand:'Zen Kurenaido','Klee One',sans-serif; --latin:'Quicksand',sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{font:16px/1.7 var(--hand);color:var(--fg);background:var(--paper);
+     overflow-x:clip;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+a{color:var(--acc-d)}
+
+/* ---------- 空のバナー ---------- */
+.sky{position:relative;overflow:hidden;
+     background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-mid) 38%,var(--sky-low) 70%,var(--sky-h) 100%)}
+.glow{position:absolute;top:-30%;right:6%;width:520px;height:520px;
+      background:radial-gradient(circle,rgba(255,255,240,.75) 0%,rgba(255,255,240,0) 62%);pointer-events:none}
+.cloud{position:absolute;background:var(--cloud);border-radius:50%;filter:blur(2px);opacity:.92;
+       box-shadow:70px 12px 0 -6px var(--cloud),150px 26px 0 4px var(--cloud),
+                  -70px 20px 0 -4px var(--cloud),40px 40px 0 6px var(--cloud);
+       animation:drift 90s linear infinite}
+.c1{top:14%;left:-14%;width:150px;height:60px}
+.c2{top:36%;left:-30%;width:110px;height:44px;animation-duration:120s;animation-delay:8s}
+@keyframes drift{to{transform:translateX(150vw)}}
+.plane-track{position:absolute;top:18%;left:-12%;display:flex;align-items:center;
+             pointer-events:none;animation:fly 30s linear infinite}
+.contrail{height:3px;width:40vw;border-radius:3px;
+          background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.85) 92%)}
+.plane{width:36px;height:36px;transform:rotate(-4deg)}
+@keyframes fly{to{transform:translate(132vw,6vh)}}
+.scenery{position:absolute;left:0;right:0;bottom:0;width:100%;height:120px;pointer-events:none}
+header{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;
+       flex-wrap:wrap;gap:10px;padding:20px clamp(16px,5vw,64px) 0}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:34px;height:34px;flex:none;transform-origin:bottom center;animation:sway 4s ease-in-out infinite}
+@keyframes sway{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.nm{font-family:var(--latin);font-weight:700;letter-spacing:.14em;color:#fff;font-size:1.1rem;
+    line-height:1;text-shadow:0 2px 10px rgba(30,60,80,.35)}
+.tag{color:#f3faf1;font-size:.76rem;letter-spacing:.1em;margin-top:4px;text-shadow:0 1px 6px rgba(30,60,80,.4)}
+.back{color:#fff;font-size:.9rem;text-shadow:0 1px 8px rgba(30,60,80,.4);text-decoration:none;padding:8px 2px}
+.sub{position:relative;z-index:5;padding:26px clamp(16px,5vw,64px) 150px;max-width:1180px;margin:0 auto}
+.eyebrow{font-family:var(--latin);font-weight:700;letter-spacing:.16em;font-size:.78rem;
+         color:#fff;text-shadow:0 1px 8px rgba(30,60,80,.4);margin:0}
+h1{font-family:var(--brush);font-weight:400;font-size:clamp(1.8rem,4.4vw,2.9rem);line-height:1.3;
+   color:#2b3b33;margin:6px 0 0;text-shadow:0 2px 16px rgba(255,255,255,.5)}
+p.lede{margin:10px 0 0;max-width:680px;color:#38493f;line-height:1.85;font-size:.92rem;
+       text-shadow:0 1px 10px rgba(255,255,255,.5)}
+
+/* ---------- 本文 ---------- */
+main{max-width:1180px;margin:0 auto;padding:22px clamp(16px,5vw,40px) 60px}
+.tabs{display:flex;gap:6px;margin:0 0 18px;overflow-x:auto;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:.88rem;padding:8px 18px;border:1px solid var(--line);
+             border-radius:999px;background:#fffdf7;color:var(--mut);cursor:pointer;white-space:nowrap}
+.tabs button:hover{border-color:var(--acc)}
+.tabs button.on{background:var(--acc-d);border-color:var(--acc-d);color:#fff;font-weight:600}
+.page{display:none}
+.page.on{display:block}
+.step{display:none}
+.step.on{display:block}
+.steps{display:flex;gap:8px;align-items:center;margin:0 0 14px;font-size:.82rem;color:var(--mut);flex-wrap:wrap}
+.steps span{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border:1px solid var(--line);
+            border-radius:999px;background:var(--card)}
+.steps span.on{border-color:var(--acc);color:var(--fg);font-weight:600}
+.steps span b{display:inline-flex;width:18px;height:18px;border-radius:50%;background:var(--line);
+              color:#fff;align-items:center;justify-content:center;font-size:.68rem}
+.steps span.on b{background:var(--acc);color:#fff}
+.panel{background:var(--card);border:0;border-radius:20px;padding:18px 20px;margin:0 0 16px;
+       box-shadow:0 14px 32px -20px rgba(60,80,60,.5)}
+.panel h2{font-family:var(--pen);font-size:1rem;font-weight:600;margin:0 0 12px;color:var(--acc-d)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,340px);gap:16px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+canvas{display:block;width:100%;height:auto;border-radius:14px;background:var(--dish)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.presets button{font:inherit;font-size:.8rem;padding:6px 13px;border:1px solid var(--line);
+                border-radius:999px;background:#fffdf7;color:var(--fg);cursor:pointer}
+.presets button:hover{border-color:var(--acc)}
+.presets button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.f{margin:0 0 13px}
+.f .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.f .nm{font-family:var(--pen);font-size:.88rem;font-weight:600;color:var(--fg);
+       letter-spacing:0;text-shadow:none}
+.f .val{font-size:.88rem;color:var(--acc-d);font-variant-numeric:tabular-nums;font-weight:600}
+.f input[type=range]{width:100%;accent-color:var(--acc);margin:3px 0 0}
+.f .src{font-size:.72rem;color:var(--mut);line-height:1.6;display:block}
+.sw{display:flex;align-items:center;gap:8px;font-family:var(--pen);font-size:.88rem;font-weight:600;cursor:pointer}
+.sw input{width:16px;height:16px;accent-color:var(--acc)}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fffdf7}
+.seg button{font:inherit;font-size:.8rem;padding:7px 12px;border:0;background:transparent;
+            color:var(--mut);cursor:pointer;flex:1}
+.seg button.on{background:var(--acc);color:#fff;font-weight:600}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.ctl .lab{font-size:.74rem;color:var(--mut);display:block;margin:0 0 5px}
+.btn{font:inherit;font-size:.85rem;padding:9px 16px;border:1px solid var(--line);border-radius:999px;
+     background:#fffdf7;color:var(--fg);cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.btn.go{width:100%;background:var(--acc-d);border-color:var(--acc-d);color:#fff;font-weight:600;
+        font-size:.95rem;padding:14px;box-shadow:0 10px 24px -14px rgba(60,80,60,.8)}
+.btn.go:hover{background:#357a38;border-color:#357a38}
+.out{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.out div{background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:8px 9px}
+.out .k{font-size:.68rem;color:var(--mut);display:block;line-height:1.4}
+.out .v{font-size:1.08rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--acc-d)}
+.out .u{font-size:.65rem;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;font-variant-numeric:normal}
+thead th{color:var(--mut);font-weight:600;font-size:.73rem;white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.note{color:var(--mut);font-size:.84rem;line-height:1.9}
+.note b{color:var(--fg);font-weight:600}
+.warn{border-left:3px solid var(--acc);padding:2px 0 2px 14px;margin:14px 0 0;background:transparent}
+.legend{font-size:.76rem;color:var(--mut);margin:10px 0 0;display:flex;gap:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.cond{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.82rem;align-items:center}
+.cond b{font-family:var(--pen);font-weight:600;color:var(--acc-d)}
+.cond .pill{background:var(--paper2);border:1px solid var(--line);border-radius:999px;padding:4px 13px;
+            font-variant-numeric:tabular-nums}
+footer{background:#33413a;color:#dfe8dd;text-align:center;padding:28px 20px;
+       letter-spacing:.08em;font-size:.85rem}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section class="sky">
+  <div class="glow"></div>
+  <div class="cloud c1" aria-hidden="true"></div><div class="cloud c2" aria-hidden="true"></div>
+  <div class="plane-track" aria-hidden="true"><div class="contrail"></div>
+    <svg class="plane" viewBox="0 0 64 64" fill="#f7fbff"><path d="M2 34 L40 30 L54 12 C56 9 60 10 59 14 L50 32 L60 33 C63 33 63 37 60 38 L48 40 L40 54 C39 57 35 57 35 53 L34 40 L14 44 C11 45 9 42 11 40 Z"/></svg></div>
+  <svg class="scenery" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 40 C300 10 560 50 840 30 C1120 12 1300 46 1440 30 L1440 120 L0 120Z" fill="var(--far)"/>
+    <path d="M0 70 C320 48 700 86 1080 64 C1260 56 1360 72 1440 66 L1440 120 L0 120Z" fill="var(--mid)"/>
+    <path d="M0 96 C400 80 820 104 1200 88 C1320 84 1400 92 1440 90 L1440 120 L0 120Z" fill="var(--paper)"/>
+  </svg>
+  <header>
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44 C24 34 24 26 24 22" stroke="#3f8f42" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M24 24 C14 24 8 18 8 10 C18 10 24 16 24 24 Z" fill="#63bd57"/><path d="M24 20 C34 20 40 14 40 6 C30 6 24 12 24 20 Z" fill="#7ccf6f"/></svg>
+      <div><div class="nm">SEEDS for FUTURE Patients</div><div class="tag">よりよい未来への種づくり</div></div>
+    </div>
+    <a class="back" href="../">← トップページへもどる</a>
+  </header>
+  <div class="sub">
+    <p class="eyebrow">SPERM MOTILITY</p>
+    <h1>環境と流路で、精子の届き方はどう変わるか。</h1>
+    <p class="lede">まず温度や pH を決めて泳ぎ方を見てから、その条件のまま形の違う3つの流路に流します。3流路は泳ぐ距離も出口の広さも同じで、違うのは形だけです。すべて仮定値による試作です。</p>
+  </div>
+</section>
+
+<main>
+
+<div class="tabs" id="tabs">
+  <button class="on" data-p="sim">シミュレーション</button>
+  <button data-p="read">結果の読み方</button>
+  <button data-p="src">根拠と前提</button>
+</div>
+
+<!-- ======================= SIM ======================= -->
+<div class="page on" id="p-sim">
+
+<!-- ---------- STEP 1 ---------- -->
+<div class="step on" id="step1">
+  <div class="steps">
+    <span class="on"><b>1</b>泳ぎ方を見る</span>
+    <span><b>2</b>流路を比べる</span>
+  </div>
+
+  <div class="grid">
+    <div class="panel" style="padding:10px">
+      <canvas id="dish" width="840" height="520"></canvas>
+      <p class="legend">
+        <span><i style="background:#4a90c2"></i>通常運動</span>
+        <span><i style="background:#d1495b"></i>超活性化</span>
+        <span><i style="background:#8a978d"></i>不動</span>
+        <span>薄い尾は直近1秒の軌跡</span>
+      </p>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">
+        <span class="lab" style="font-size:.72rem;color:var(--mut);margin:0">視野の精子数</span>
+        <div class="seg" id="segDish" style="flex:0 0 auto">
+          <button data-v="46" class="on">46</button>
+          <button data-v="100">100</button>
+          <button data-v="200">200</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>環境を決める</h2>
+        <div class="presets" id="presets"></div>
+
+        <div class="f">
+          <div class="top"><span class="nm">温度</span><span class="val" id="vT">20.0 °C</span></div>
+          <input type="range" id="sT" min="15" max="41" step="0.5" value="20">
+          <span class="src">速度と拍動数に Q10 = 1.7 で効く（Ford 1992 の比に相当）</span>
+        </div>
+
+        <div class="f">
+          <div class="top"><span class="nm">pH</span><span class="val" id="vP">7.6</span></div>
+          <input type="range" id="sP" min="5.2" max="8.5" step="0.1" value="7.6">
+          <span class="src">7.2 と 8.2 はほぼ同等、6.2・5.2 で大きく低下（Zhou 2015）</span>
+        </div>
+
+        <div class="f">
+          <div class="top"><span class="nm">媒体の粘度</span><span class="val" id="vM">2.0 mPa·s</span></div>
+          <input type="range" id="sM" min="1" max="20" step="0.5" value="2">
+          <span class="src">1→20 mPa·s で 53.5→29.7 µm/s（Kantsler 2014）</span>
+        </div>
+
+        <div class="f">
+          <div class="top"><span class="nm">ペントキシフィリン</span><span class="val" id="vX">0.0 mM</span></div>
+          <input type="range" id="sX" min="0" max="3.6" step="0.1" value="0">
+          <span class="src">VCL と振幅と超活性化を上げ、VSL は変えない（Nassar 1999）</span>
+        </div>
+
+        <div class="f" style="margin-bottom:14px">
+          <label class="sw"><input type="checkbox" id="sL"> 赤色光 633 nm 照射</label>
+          <span class="src">VCL +30%（報告は +17〜47%、Preece 2017）</span>
+        </div>
+
+        <div class="out">
+          <div><span class="k">VCL 曲線速度</span><span class="v" id="oVCL">–</span><span class="u"> µm/s</span></div>
+          <div><span class="k">VSL 直線速度</span><span class="v" id="oVSL">–</span><span class="u"> µm/s</span></div>
+          <div><span class="k">LIN 直進性</span><span class="v" id="oLIN">–</span><span class="u"> %</span></div>
+          <div><span class="k">運動率</span><span class="v" id="oMOT">–</span><span class="u"> %</span></div>
+          <div><span class="k">超活性化</span><span class="v" id="oHYP">–</span><span class="u"> %</span></div>
+          <div><span class="k">拍動数 BCF</span><span class="v" id="oBCF">–</span><span class="u"> Hz</span></div>
+        </div>
+        <p class="note" style="margin:10px 0 0;font-size:.73rem">
+          数値は画面の精子の直近2秒の軌跡を 60 Hz で標本化して計算しています（実際の CASA と同じ手順）。
+        </p>
+      </div>
+
+      <button class="btn go" id="bGo">この条件で流路に流す →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- STEP 2 ---------- -->
+<div class="step" id="step2">
+  <div class="steps">
+    <span><b>1</b>泳ぎ方を見る</span>
+    <span class="on"><b>2</b>流路を比べる</span>
+  </div>
+
+  <div class="panel cond" id="cond"></div>
+
+  <div class="grid">
+    <div>
+      <div class="panel" style="padding:10px">
+        <canvas id="lanes" width="880" height="560"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2>届いた数と速さ</h2>
+        <table>
+          <thead><tr>
+            <th>流路</th><th>届いた</th><th>到達率</th>
+            <th>平均 VSL</th><th>実効前進速度</th><th>中央到達時間</th>
+          </tr></thead>
+          <tbody id="tb"></tbody>
+        </table>
+        <p class="note" style="margin:10px 0 0;font-size:.73rem">
+          平均 VSL は流路内に残っている精子の直近<span id="winLab">2</span>秒の直線速度で、
+          負荷を抑えるため各流路の先頭 120 匹を標本として測っています（到達数は全数）。
+          実効前進速度は 1100 µm ÷ 中央到達時間で、実際に届いた精子の正味の速さです。
+        </p>
+      </div>
+
+      <div class="panel">
+        <h2>届いた数の推移</h2>
+        <canvas id="chart" width="880" height="240"></canvas>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>測り方を決める</h2>
+        <div class="ctl">
+          <div>
+            <span class="lab">VSL の測定窓</span>
+            <div class="seg" id="segWin">
+              <button data-v="2" class="on">2 秒</button>
+              <button data-v="20">20 秒</button>
+            </div>
+          </div>
+          <div>
+            <span class="lab">再生速度</span>
+            <div class="seg" id="segSpd">
+              <button data-v="1">×1</button>
+              <button data-v="5" class="on">×5</button>
+              <button data-v="20">×20</button>
+            </div>
+          </div>
+        </div>
+        <div style="margin:0 0 12px">
+          <span class="lab">出口のつくり</span>
+          <div class="seg" id="segEnd">
+            <button data-v="0" class="on">穴 20 µm</button>
+            <button data-v="1">終端を開放</button>
+          </div>
+        </div>
+
+        <div style="margin:0 0 12px">
+          <span class="lab">各流路に入れる精子の数</span>
+          <div class="seg" id="segN">
+            <button data-v="120" class="on">120 匹</button>
+            <button data-v="300">300 匹</button>
+            <button data-v="600">600 匹</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="btn" id="bReset">最初から</button>
+          <span class="note" style="font-size:.76rem">経過 <b id="clock">0</b> 秒</span>
+        </div>
+        <p class="note" style="margin:12px 0 0;font-size:.74rem">
+          測定窓を 2 秒から 20 秒に変えると、3流路の平均 VSL の差が開きます。
+          標準的な CASA は 1〜2 秒しか追わないので、流路の違いはほとんど見えません。
+        </p>
+      </div>
+
+      <button class="btn" id="bBack" style="width:100%">← 環境を変える</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ======================= READ ======================= -->
+<div class="page" id="p-read">
+<div class="panel">
+  <h2>この試作で見えること</h2>
+  <p class="note">
+  <b>1. 環境は速さの上限を決め、流路はその上限に近づけるだけです。</b>
+  温度・pH・粘度・薬剤・光が変えるのは鞭毛の推進力そのもので、保存条件（20 °C）と培養液（37 °C）では約 2.5 倍違います。
+  壁や流路の形は推進力を 1 µm/s も上げません。向きを揃えて無駄を減らすだけなので、環境が決めた上限は超えられません。<br><br>
+
+  <b>2. 流路の効果は、測定窓が短いと見えません。</b>
+  このモデルで精子が向きを覚えていられる距離（方向の持続距離）は約 170 µm です。
+  CASA が標準で使う 1〜2 秒の窓で頭が進むのは 50〜100 µm なので、広い空間でもまだ真っ直ぐ泳いでいる途中であり、壁に矯正するものがありません。
+  ステップ2で測定窓を 2 秒から 20 秒に変えてみてください。差が開きます。<br><br>
+
+  <b>3. 流路が効くのは、むしろ直進性の悪い精子です。</b>
+  自分で真っ直ぐ泳げる精子には壁は要りません。壁が代わりをしてくれるのは、放っておくと迷走してしまう精子です。
+  そのため、この種の装置は良好検体の「選別器」ではなく、直進性不良例の「救済器」として考えるほうが筋が通ります。<br><br>
+
+  <b>4. 狭い流路は「速くする」のではなく「今向いている方向に固定する」装置です。</b>
+  壁は向きを揃えますが、どちらを向くかは決めません。入口を閉じていない流路では、逆を向いた精子が逆向きのまま固定されてしまいます。
+  装置として成立させるには、流れ（走流性）や閉じた入口のように、方向を与える仕組みが別に必要です。
+  この試作では入口を閉じてあります。<br><br>
+
+  <b>5. 待てる時間が長いほど、流路の差は消えます。</b>
+  入口が閉じているので、十分に待てばどの流路でもほぼ全部が出口に到達します。
+  つまりこれは「何匹採れるか」ではなく「いつまでに採るか」の問題です。
+  回収時間を短く切るほど流路の差が効き、長く待つほど意味がなくなります。
+  </p>
+</div>
+
+<div class="panel">
+  <h2>3つの流路の設計</h2>
+  <p class="note">比較が形だけの違いになるよう、3流路は次を揃えてあります。</p>
+  <table style="margin-top:8px">
+    <thead><tr><th>流路</th><th>泳ぐ距離</th><th>流路の幅</th><th>出口</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td><span class="dot" style="background:#4a90c2"></span>直線</td>
+          <td>1100 µm</td><td>60 µm</td><td>20 µm</td><td>閉</td></tr>
+      <tr><td><span class="dot" style="background:#e0913a"></span>ゆるいS字</td>
+          <td>1100 µm</td><td>60 µm</td><td>20 µm</td><td>閉</td></tr>
+      <tr><td><span class="dot" style="background:#9166a6"></span>横長チャンバー</td>
+          <td>1100 µm</td><td>400 µm</td><td>20 µm</td><td>閉</td></tr>
+    </tbody>
+  </table>
+  <p class="note" style="margin-top:10px">
+  S字は中心線に沿った道のりが直線と同じ 1100 µm になるよう、横方向の長さを縮めてあります。
+  そのため「曲がっているぶん道のりが長いから遅い」という説明は成立しません。
+  曲げること自体のコストは小さく、効くのは<b>広さ</b>のほうです。<br>
+  終端は<b>平らな壁に 20 µm の穴を開けただけ</b>で、漏斗にはしていません。
+  漏斗にすると壁沿いに泳ぐ精子がそのまま出口へ案内されてしまい、流路の形ではなく漏斗の性能を測ることになるからです。
+  平らな壁では、終端に着いた精子は壁に沿って滑りながら穴を探すことになり、
+  終端の幅に対して穴が小さい流路ほど不利になります（直線とS字は 60 µm 中の 20 µm、チャンバーは 400 µm 中の 20 µm）。<br><br>
+  ただしその結果、<b>出口を探す時間が全体を支配して流路の差が圧縮されます</b>。
+  流路を渡る速さそのものを比べたいときは、ステップ2の「出口のつくり」を<b>終端を開放</b>に切り替えてください。
+  終端の壁がなくなり、1100 µm を渡りきった時点で到達になります。
+  穴のままなら「装置としての取り出しやすさ」、開放なら「流路としての渡りやすさ」を見ていることになります。
+  </p>
+</div>
+</div>
+
+<!-- ======================= SRC ======================= -->
+<div class="page" id="p-src">
+<div class="panel">
+  <h2>因子の効き方と出典</h2>
+  <table>
+    <thead><tr><th>因子</th><th style="text-align:left">モデルでの扱い</th><th style="text-align:left">根拠</th></tr></thead>
+    <tbody>
+      <tr><td>温度</td><td style="text-align:left">速度と拍動数に Q10 = 1.7</td>
+          <td style="text-align:left">Ford 1992（13→22 °C の比）</td></tr>
+      <tr><td>pH</td><td style="text-align:left">pK 6.8 のシグモイドで活性を補正。アルカリ側で超活性化が増加</td>
+          <td style="text-align:left">Zhou 2015、Saito 1996</td></tr>
+      <tr><td>粘度</td><td style="text-align:left">実測4点を対数内挿（1→20 mPa·s で 53.5→29.7 µm/s）。曲がりとふらつきも抑制</td>
+          <td style="text-align:left">Kantsler 2014</td></tr>
+      <tr><td>薬剤（PTX）</td><td style="text-align:left">ALH・VCL・超活性化を上げ、LIN を下げる。VSL は不変</td>
+          <td style="text-align:left">Nassar 1999（3.6 mM）</td></tr>
+      <tr><td>光</td><td style="text-align:left">633 nm 照射で VCL +30%</td>
+          <td style="text-align:left">Preece 2017（報告は +17〜47%）</td></tr>
+      <tr><td>壁・形</td><td style="text-align:left">壁から 10 µm 以内で 3 rad/s のトルクが向きを壁と平行に倒す</td>
+          <td style="text-align:left">Denissenko 2012、Nosrati 2016、Kantsler 2014</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <h2>モデルの中身</h2>
+  <p class="note">
+  各精子は自分の向きに一定速度で進み、向きは固有の曲率と回転ノイズでゆらぎます。
+  頭部は拍動に合わせて横に振れ、その振幅が ALH です。
+  壁から 10 µm 以内に入るとトルクが働いて向きが壁と平行に倒れ、壁から 2 µm より内側には入れません。
+  ステップ1の画面に壁はなく、端は反対側につながっています。<br><br>
+  基準状態（37 °C・pH 7.4・1 mPa·s・無投薬・無照射）で VCL 約 88・VSL 約 44・LIN 約 50% になるよう較正してあり、
+  これはヒト正常精子の実測レンジ（VCL 50–150、VSL 30–60、LIN 40–60%）に収まります。
+  初期値は採取から検査までの精液の保存条件（20 °C・pH 7.6・2 mPa·s）に合わせました。
+  この条件では VCL 約 42・VSL 約 18 で、37 °C の培養液に温めたときの半分以下の速さにあたります。
+  </p>
+  <div class="warn">
+    <p class="note" style="margin:0">
+    <b>すべて仮定値です。</b>各因子の効き方の向きと大きさを既報に合わせただけで、個々の数値を予測するものではありません。
+    とくに壁のトルク（3 rad/s）と有効範囲（10 µm）は壁追従の挙動に合うように置いた値で、実測ではありません。
+    流路間の差の<b>絶対値</b>はこの2つに敏感なので、数値をそのまま使う前に感度の確認が必要です。
+    </p>
+  </div>
+</div>
+</div>
+
+</main>
+
+<footer>
+  🌱 SEEDS for FUTURE Patients ・ 精子の届き方シミュレーター（試作版）
+</footer>
+
+<script>
+"use strict";
+
+/* ================= 因子モデル ================= */
+const V0 = 50.0, BCF0 = 14.0, ALH0 = 1.2;
+const MU_PTS = [1.0, 5.0, 12.0, 20.0], MU_VAL = [1.0, 0.87477, 0.68785, 0.55514];
+const clamp = (v,a,b) => Math.min(Math.max(v,a),b);
+const fTemp = T => Math.pow(1.7, (T-37)/10);
+const sfun  = p => 1/(1+Math.pow(10, 6.8-p));
+const fPh   = pH => Math.min(sfun(pH)/sfun(7.4), 1.05);
+function fMu(mu){
+  const x = Math.log(clamp(mu,1,20));
+  for(let i=1;i<MU_PTS.length;i++){
+    const a=Math.log(MU_PTS[i-1]), b=Math.log(MU_PTS[i]);
+    if(x<=b) return MU_VAL[i-1]+(MU_VAL[i]-MU_VAL[i-1])*(x-a)/(b-a);
+  }
+  return MU_VAL[MU_VAL.length-1];
+}
+const fLight  = on => on ? 1.30 : 1.0;
+const hyperF  = (pH,x) => clamp(0.05+0.35*clamp((pH-7)/1.2,0,1)+0.30*(x/3.6), 0, 0.9);
+const motileF = (pH,T) => clamp(Math.sqrt(fPh(pH))*clamp((T-8)/12,0,1), 0, 1);
+
+function params(s){
+  const act = fTemp(s.T)*fPh(s.pH)*fLight(s.light), lm = Math.log(s.mu), hyp = hyperF(s.pH, s.ptx);
+  return {
+    V:   V0*act*fMu(s.mu),
+    BCF: BCF0*Math.pow(act,0.6)/(1+0.25*lm),
+    ALH: ALH0*(1+0.60*(s.ptx/3.6))*(1+0.8*hyp)/(1+0.5*lm),
+    kap: 2.0e-3*(1+1.5*hyp)/(1+0.8*lm),
+    Dr:  0.25/(1+0.6*lm),
+    motile: motileF(s.pH, s.T), hyper: hyp
+  };
+}
+
+const state = {T:20, pH:7.6, mu:2, ptx:0, light:false};
+const PRESETS = {
+  "保存精液":        {T:20, pH:7.6, mu:2,  ptx:0,   light:false},
+  "培養液 37°C":     {T:37, pH:7.4, mu:1,  ptx:0,   light:false},
+  "酸性に傾いた精液": {T:20, pH:6.4, mu:4,  ptx:0,   light:false},
+  "頸管粘液":        {T:37, pH:8.0, mu:12, ptx:0,   light:false},
+  "卵管":            {T:39, pH:7.8, mu:3,  ptx:0,   light:false},
+  "PTX 添加":        {T:37, pH:7.4, mu:1,  ptx:3.6, light:false}
+};
+
+let rngState = 20251225;
+function rnd(){ rngState = (rngState*1664525 + 1013904223)>>>0; return rngState/4294967296; }
+function gauss(){ return Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(2*Math.PI*rnd()); }
+
+let p = params(state);
+let stage = 1, winSec = 2, speed = 5, tSec = 0;
+const FINE_HZ = 60, RING_HZ = 20, RING_MAX = 20*RING_HZ + 4;
+
+/* ================= ステップ1：自由に泳ぐ画面 ================= */
+const PXPM = 1.6, DW = 840, DH = 520, W_UM = DW/PXPM, H_UM = DH/PXPM;
+let N_DISH = 46;
+let dishCells = [];
+function makeDish(){
+  dishCells = [];
+  for(let i=0;i<N_DISH;i++)
+    dishCells.push({x:rnd()*W_UM, y:rnd()*H_UM, th:rnd()*2*Math.PI, kz:gauss(),
+                    phase:rnd()*2*Math.PI, u:rnd(), hx:0, hy:0, amp:1, ph:0,
+                    trail:[], hist:[], tFine:0});
+}
+let dishT = 0;
+function stepDish(dt){
+  dishT += dt;
+  for(const c of dishCells){
+    c.motile = c.u < p.motile;
+    c.hyp = c.motile && (c.u/Math.max(p.motile,1e-6)) > (1 - p.hyper);
+    if(!c.motile){ c.hx = c.x; c.hy = c.y; continue; }
+    const kmul = c.hyp ? 3.0 : 1.0, amul = c.hyp ? 2.0 : 1.0;
+    c.th += c.kz*p.kap*kmul*p.V*dt + Math.sqrt(2*p.Dr*dt)*gauss();
+    c.x = (c.x + p.V*Math.cos(c.th)*dt + W_UM) % W_UM;
+    c.y = (c.y + p.V*Math.sin(c.th)*dt + H_UM) % H_UM;
+    const ph = 2*Math.PI*p.BCF*dishT + c.phase, a = p.ALH*amul;
+    c.hx = c.x - a*Math.sin(ph)*Math.sin(c.th);
+    c.hy = c.y + a*Math.sin(ph)*Math.cos(c.th);
+    c.amp = a; c.ph = ph;
+    // 測定は画面のフレームレートによらず 60 Hz で標本化する（CASA と同じ手順）
+    if(dishT - c.tFine >= 1/FINE_HZ - 1e-9){
+      c.tFine = dishT;
+      c.trail.push([c.hx, c.hy]);        if(c.trail.length > 60) c.trail.shift();
+      c.hist.push([c.hx, c.hy, dishT]);  if(c.hist.length > 2*FINE_HZ + 1) c.hist.shift();
+    }
+  }
+}
+function dishCasa(){
+  let n = 0, sVCL = 0, sVSL = 0;
+  for(const c of dishCells){
+    if(!c.motile || c.hist.length < FINE_HZ) continue;
+    let path = 0, ok = true;
+    for(let i=1;i<c.hist.length;i++){
+      const dx = c.hist[i][0]-c.hist[i-1][0], dy = c.hist[i][1]-c.hist[i-1][1];
+      if(Math.abs(dx) > W_UM/2 || Math.abs(dy) > H_UM/2){ ok = false; break; }
+      path += Math.hypot(dx, dy);
+    }
+    if(!ok) continue;
+    const L = c.hist.length-1, span = c.hist[L][2] - c.hist[0][2];
+    if(span <= 0) continue;
+    sVCL += path/span;
+    sVSL += Math.hypot(c.hist[L][0]-c.hist[0][0], c.hist[L][1]-c.hist[0][1])/span;
+    n++;
+  }
+  if(!n) return {VCL:NaN, VSL:NaN, LIN:NaN};
+  const VCL = sVCL/n, VSL = sVSL/n;
+  return {VCL, VSL, LIN: 100*VSL/VCL};
+}
+
+/* ================= ステップ2：流路 ================= */
+const ARC = 1100, HW_N = 30, HW_C = 200, AMP = 60;
+const R_HEAD = 2, W_BAND = 10, W_TORQUE = 3.0, OUTLET = 10, TAPER = 150;
+let N_CELL = 120;
+const TRACK_MAX = 120;   // 軌跡と速度測定は先頭 120 匹だけ（到達数は全数で数える）
+
+function solveLx(amp){
+  const arc = Lx => {
+    let s = 0; const n = 600;
+    for(let i=0;i<n;i++){
+      const x = (i+0.5)*Lx/n;
+      const d = amp*2*Math.PI/Lx*Math.cos(2*Math.PI*x/Lx);
+      s += Math.sqrt(1+d*d)*Lx/n;
+    }
+    return s;
+  };
+  let lo = 500, hi = ARC;
+  for(let i=0;i<70;i++){ const m=(lo+hi)/2; if(arc(m) < ARC) lo = m; else hi = m; }
+  return (lo+hi)/2;
+}
+
+const DEVICES = [
+  {key:"line",    name:"直線",         hw:HW_N, amp:0,   Lx:ARC,          col:"--c1", wlab:"幅 60 µm"},
+  {key:"ess",     name:"ゆるいS字",     hw:HW_N, amp:AMP, Lx:solveLx(AMP), col:"--c2", wlab:"幅 60 µm"},
+  {key:"chamber", name:"横長チャンバー", hw:HW_C, amp:0,   Lx:ARC,          col:"--c3", wlab:"幅 400 µm"}
+];
+
+const cyOf    = (d,x) => d.amp ? d.amp*Math.sin(2*Math.PI*clamp(x,0,d.Lx)/d.Lx) : 0;
+const slopeOf = (d,x) => d.amp ? d.amp*2*Math.PI/d.Lx*Math.cos(2*Math.PI*clamp(x,0,d.Lx)/d.Lx) : 0;
+const hwOf = (d,x) => d.hw;               // 流路幅は一定。出口は終端の壁に開けた穴だけ
+let openEnd = false;                      // true なら終端を全幅開放（穴を探す手間を外す）
+const outletOf = d => openEnd ? d.hw : OUTLET;
+
+function makeCells(d){
+  const arr = [];
+  for(let i=0;i<N_CELL;i++)
+    arr.push({x: R_HEAD + rnd()*8, y:(rnd()*2-1)*(d.hw - R_HEAD), th: rnd()*2*Math.PI,
+              kz: gauss(), phase: rnd()*2*Math.PI, u: rnd(), track: i < TRACK_MAX,
+              hx:0, hy:0, out:false, ring:[], fine:[], tRing:0, tFine:0, trail:[]});
+  return arr;
+}
+const devState = DEVICES.map(d => ({d, cells: makeCells(d), arrivals: [], series: [[0,0]]}));
+
+function resetRace(){
+  rngState = 20251225; tSec = 0;
+  for(const s of devState){ s.cells = makeCells(s.d); s.arrivals = []; s.series = [[0,0]]; }
+}
+
+function stepDevice(st, dt){
+  const d = st.d;
+  for(const c of st.cells){
+    if(c.out) continue;
+    c.motile = c.u < p.motile;
+    c.hyp = c.motile && (c.u/Math.max(p.motile,1e-6)) > (1 - p.hyper);
+    if(!c.motile){ c.hx = c.x; c.hy = c.y; continue; }
+
+    const kmul = c.hyp ? 3.0 : 1.0, amul = c.hyp ? 2.0 : 1.0;
+    c.th += c.kz*p.kap*kmul*p.V*dt + Math.sqrt(2*p.Dr*dt)*gauss();
+
+    const cy = cyOf(d, c.x), phi = Math.atan(slopeOf(d, c.x));
+    const n = (c.y - cy)*Math.cos(phi);
+    const dSide = d.hw - Math.abs(n), dIn = c.x - R_HEAD;
+    // 終端は平らな壁。中央の穴（±OUTLET）の正面だけは壁がない
+    const dEnd = (Math.abs(n) < outletOf(d)) ? Infinity : (d.Lx - c.x);
+
+    let tgt = null;
+    if(dIn < W_BAND && dIn <= dSide && dIn <= dEnd){
+      // 閉じた入口：面に沿って中央側へ逃がす（角で固まらないように）
+      tgt = phi + (n > 0 ? -Math.PI/2 : Math.PI/2);
+    } else if(dEnd < W_BAND && dEnd <= dSide){
+      // 終端の壁：面に沿って滑る。どちら向きに滑るかは今の向き次第（穴は探し当てる）
+      const base = phi + Math.PI/2;
+      const rel = ((c.th - base) + Math.PI*3) % (2*Math.PI) - Math.PI;
+      tgt = base + (Math.abs(rel) < Math.PI/2 ? 0 : Math.PI);
+    } else if(dSide < W_BAND){
+      // 側壁：いま向いているほうに近いがわの壁沿い方向へ倒す
+      const rel = ((c.th - phi) + Math.PI*3) % (2*Math.PI) - Math.PI;
+      tgt = phi + (Math.abs(rel) < Math.PI/2 ? 0 : Math.PI);
+    }
+    if(tgt !== null){
+      const dth = ((tgt - c.th) + Math.PI*3) % (2*Math.PI) - Math.PI;
+      c.th += clamp(dth, -W_TORQUE*dt, W_TORQUE*dt);
+    }
+
+    const px = c.x, py = c.y;
+    let nx = c.x + p.V*Math.cos(c.th)*dt;
+    let ny = c.y + p.V*Math.sin(c.th)*dt;
+
+    // 出口は終端中央の穴だけ
+    if(nx >= d.Lx){
+      const phiE = Math.atan(slopeOf(d, d.Lx));
+      if(Math.abs((ny - cyOf(d, d.Lx))*Math.cos(phiE)) < outletOf(d)){
+        c.out = true; st.arrivals.push(tSec); continue;
+      }
+      nx = d.Lx - R_HEAD;
+    }
+    if(nx < R_HEAD) nx = R_HEAD;
+
+    const cy2 = cyOf(d, nx), phi2 = Math.atan(slopeOf(d, nx));
+    let n2 = (ny - cy2)*Math.cos(phi2);
+    const lim = d.hw - R_HEAD;
+    if(Math.abs(n2) > lim){ n2 = Math.sign(n2)*lim; ny = cy2 + n2/Math.max(Math.cos(phi2), .3); }
+
+    c.x = nx; c.y = ny;
+    // 角で完全に動けなくなった個体を回す（モデルが縮退する場所の保険）
+    if(Math.hypot(c.x - px, c.y - py) < 0.15*p.V*dt) c.th += (c.kz >= 0 ? 1 : -1)*W_TORQUE*dt*1.5;
+
+    const ph = 2*Math.PI*p.BCF*tSec + c.phase, a = p.ALH*amul;
+    c.hx = c.x - a*Math.sin(ph)*Math.sin(c.th);
+    c.hy = c.y + a*Math.sin(ph)*Math.cos(c.th);
+
+    if(!c.track) continue;
+    if(tSec - c.tFine >= 1/FINE_HZ - 1e-9){
+      c.tFine = tSec;
+      c.trail.push([c.hx, c.hy]); if(c.trail.length > 40) c.trail.shift();
+    }
+    if(tSec - c.tRing >= 1/RING_HZ - 1e-9){
+      c.tRing = tSec;
+      c.ring.push([c.hx, c.hy, tSec]); if(c.ring.length > RING_MAX) c.ring.shift();
+    }
+  }
+}
+
+function stepRace(){
+  const sub = Math.max(1, Math.round(speed));     // 1 サブステップ = 1/60 秒
+  for(let k=0;k<sub;k++){
+    tSec += 1/60;
+    for(const st of devState) stepDevice(st, 1/60);
+  }
+  for(const st of devState){
+    const last = st.series[st.series.length-1];
+    if(tSec - last[0] > 0.5) st.series.push([tSec, st.arrivals.length]);
+  }
+}
+
+function statsOf(st){
+  let nv = 0, sVSL = 0;
+  for(const c of st.cells){
+    if(c.out || !c.motile || !c.track || c.ring.length < 3) continue;
+    const now = c.ring[c.ring.length-1];
+    let old = null;
+    for(let i=c.ring.length-1;i>=0;i--){ if(now[2]-c.ring[i][2] >= winSec - 1e-6){ old = c.ring[i]; break; } }
+    if(!old) continue;
+    const span = now[2] - old[2];
+    if(span <= 0) continue;
+    sVSL += Math.hypot(now[0]-old[0], now[1]-old[1])/span;
+    nv++;
+  }
+  const arr = st.arrivals;
+  let med = NaN;
+  if(arr.length){ const s = arr.slice().sort((a,b)=>a-b); med = s[Math.floor((s.length-1)/2)]; }
+  return {n: arr.length, rate: 100*arr.length/N_CELL, inside: nv,
+          VSL: nv ? sVSL/nv : NaN, med,
+          eff: isFinite(med) && med > 0 ? ARC/med : NaN};
+}
+
+/* ================= 描画 ================= */
+const dishCv = document.getElementById("dish"),  dctx = dishCv.getContext("2d");
+const laneCv = document.getElementById("lanes"), ctx  = laneCv.getContext("2d");
+const chCv   = document.getElementById("chart"), cx2  = chCv.getContext("2d");
+const dpr = Math.min(window.devicePixelRatio||1, 2);
+function fitCanvas(c, w, h, g){ c.width = w*dpr; c.height = h*dpr; c.style.aspectRatio = w+" / "+h; g.scale(dpr,dpr); }
+fitCanvas(dishCv, DW, DH, dctx);
+fitCanvas(laneCv, 880, 560, ctx);
+fitCanvas(chCv, 880, 240, cx2);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function renderDish(){
+  dctx.clearRect(0,0,DW,DH);
+  for(const c of dishCells){
+    const col = !c.motile ? css("--mut") : (c.hyp ? "#d1495b" : css("--c1"));
+    if(c.motile && c.trail.length > 1){
+      dctx.strokeStyle = col; dctx.globalAlpha = .18; dctx.lineWidth = 1.2;
+      dctx.beginPath(); let started = false;
+      for(let i=1;i<c.trail.length;i++){
+        const a = c.trail[i-1], b = c.trail[i];
+        if(Math.abs(b[0]-a[0]) > W_UM/2 || Math.abs(b[1]-a[1]) > H_UM/2){ started = false; continue; }
+        if(!started){ dctx.moveTo(a[0]*PXPM, a[1]*PXPM); started = true; }
+        dctx.lineTo(b[0]*PXPM, b[1]*PXPM);
+      }
+      dctx.stroke(); dctx.globalAlpha = 1;
+    }
+    const X = c.hx*PXPM, Y = c.hy*PXPM, ct = Math.cos(c.th), st = Math.sin(c.th);
+    if(c.motile){
+      dctx.strokeStyle = col; dctx.lineWidth = 1.3; dctx.beginPath();
+      for(let k=0;k<=22;k++){
+        const t = k/22, bx = -t*26;
+        const by = (c.amp||1)*2.6*Math.sin(2*Math.PI*1.5*t - (c.ph||0))*Math.pow(t,0.7);
+        const px = X + bx*ct - by*st, py = Y + bx*st + by*ct;
+        k ? dctx.lineTo(px,py) : dctx.moveTo(px,py);
+      }
+      dctx.stroke();
+    } else {
+      dctx.strokeStyle = col; dctx.lineWidth = 1.1;
+      dctx.beginPath(); dctx.moveTo(X,Y); dctx.lineTo(X-24*ct, Y-24*st); dctx.stroke();
+    }
+    dctx.fillStyle = col; dctx.beginPath();
+    dctx.ellipse(X, Y, 4.4, 2.8, c.th, 0, 6.2832); dctx.fill();
+  }
+  dctx.strokeStyle = css("--mut"); dctx.lineWidth = 2;
+  dctx.beginPath(); dctx.moveTo(DW-150, DH-22); dctx.lineTo(DW-150+100*PXPM, DH-22); dctx.stroke();
+  dctx.fillStyle = css("--mut"); dctx.font = "11px system-ui, sans-serif"; dctx.textAlign = "center";
+  dctx.fillText("100 µm", DW-150+50*PXPM, DH-30);
+}
+
+const PX = 0.72, X0 = 30;
+const LANES = [];
+(function(){
+  let y = 28;
+  for(const d of DEVICES){
+    const half = (d.hw + Math.abs(d.amp))*PX;
+    LANES.push({cy: y + half, half});
+    y += 2*half + 26;
+  }
+})();
+
+function drawChannel(d, lane, col){
+  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1.2;
+  for(const sgn of [1,-1]){
+    ctx.beginPath();
+    for(let i=0;i<=200;i++){
+      const x = d.Lx*i/200, Y = lane.cy - (cyOf(d,x) + sgn*hwOf(d,x))*PX, X = X0 + x*PX;
+      i ? ctx.lineTo(X,Y) : ctx.moveTo(X,Y);
+    }
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(X0, lane.cy - d.hw*PX); ctx.lineTo(X0, lane.cy + d.hw*PX); ctx.stroke();
+  // 終端は平らな壁、中央に出口の穴
+  const XE = X0 + d.Lx*PX, cyE = cyOf(d, d.Lx)*PX, oh = outletOf(d)*PX;
+  ctx.beginPath();
+  ctx.moveTo(XE, lane.cy - cyE - d.hw*PX); ctx.lineTo(XE, lane.cy - cyE - oh);
+  ctx.moveTo(XE, lane.cy - cyE + oh);      ctx.lineTo(XE, lane.cy - cyE + d.hw*PX);
+  ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(XE, lane.cy - cyE - oh); ctx.lineTo(XE, lane.cy - cyE + oh);
+  ctx.stroke();
+}
+
+function renderLanes(){
+  ctx.clearRect(0,0,880,560);
+  DEVICES.forEach((d,i)=>{
+    const lane = LANES[i], col = css(d.col), st = devState[i];
+    ctx.fillStyle = css("--mut"); ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(d.name + "　" + d.wlab, X0, lane.cy - lane.half - 8);
+    drawChannel(d, lane, col);
+    for(const c of st.cells){
+      if(c.out) continue;
+      const X = X0 + c.hx*PX, Y = lane.cy - c.hy*PX;
+      if(!c.motile){
+        ctx.fillStyle = css("--mut"); ctx.globalAlpha = .5;
+        ctx.beginPath(); ctx.ellipse(X, Y, 2.1, 1.4, 0, 0, 6.2832); ctx.fill();
+        ctx.globalAlpha = 1; continue;
+      }
+      if(c.track && c.trail.length > 1){
+        ctx.strokeStyle = col; ctx.globalAlpha = .16; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(X0 + c.trail[0][0]*PX, lane.cy - c.trail[0][1]*PX);
+        for(let k=1;k<c.trail.length;k++) ctx.lineTo(X0 + c.trail[k][0]*PX, lane.cy - c.trail[k][1]*PX);
+        ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = c.hyp ? "#d1495b" : col;
+      ctx.beginPath(); ctx.ellipse(X, Y, 2.4, 1.5, -c.th, 0, 6.2832); ctx.fill();
+    }
+    ctx.fillStyle = col; ctx.font = "600 13px system-ui, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(st.arrivals.length, X0 + d.Lx*PX + 10, lane.cy + 4);
+  });
+  ctx.strokeStyle = css("--mut"); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(X0, 552); ctx.lineTo(X0 + 200*PX, 552); ctx.stroke();
+  ctx.fillStyle = css("--mut"); ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("200 µm", X0 + 200*PX + 7, 556);
+}
+
+function renderChart(){
+  cx2.clearRect(0,0,880,240);
+  const L = 48, R = 846, T = 16, B = 210, tmax = Math.max(30, tSec);
+  cx2.strokeStyle = css("--line"); cx2.lineWidth = 1;
+  cx2.beginPath(); cx2.moveTo(L,T); cx2.lineTo(L,B); cx2.lineTo(R,B); cx2.stroke();
+  cx2.fillStyle = css("--mut"); cx2.font = "11px system-ui, sans-serif"; cx2.textAlign = "right";
+  for(const f of [0,.5,1]){
+    const y = B - f*(B-T);
+    cx2.fillText(Math.round(f*N_CELL), L-7, y+4);
+    if(f>0){ cx2.strokeStyle = css("--line"); cx2.globalAlpha=.6;
+      cx2.beginPath(); cx2.moveTo(L,y); cx2.lineTo(R,y); cx2.stroke(); cx2.globalAlpha=1; }
+  }
+  cx2.textAlign = "center";
+  for(const f of [0,.25,.5,.75,1]) cx2.fillText(Math.round(f*tmax)+" 秒", L+f*(R-L), B+18);
+  cx2.textAlign = "left"; cx2.fillText("届いた数（各 "+N_CELL+" 匹）", L, T+2);
+  DEVICES.forEach((d,i)=>{
+    const st = devState[i], col = css(d.col);
+    cx2.strokeStyle = col; cx2.lineWidth = 2; cx2.beginPath();
+    st.series.forEach((pt,k)=>{
+      const X = L + (pt[0]/tmax)*(R-L), Y = B - (pt[1]/N_CELL)*(B-T);
+      k ? cx2.lineTo(X,Y) : cx2.moveTo(X,Y);
+    });
+    const XN = L + (tSec/tmax)*(R-L), YN = B - (st.arrivals.length/N_CELL)*(B-T);
+    cx2.lineTo(XN, YN); cx2.stroke();
+    cx2.fillStyle = col; cx2.font = "600 11px system-ui, sans-serif"; cx2.textAlign = "left";
+    cx2.fillText(d.name, Math.min(XN+5, R-70), YN+4);
+  });
+}
+
+const tb = document.getElementById("tb");
+function renderTable(){
+  tb.innerHTML = DEVICES.map((d,i)=>{
+    const s = statsOf(devState[i]);
+    const f = (v,n) => isFinite(v) ? v.toFixed(n) : "–";
+    return `<tr><td><span class="dot" style="background:${css(d.col)}"></span>${d.name}</td>
+      <td>${s.n}</td><td>${s.rate.toFixed(0)}%</td>
+      <td>${f(s.VSL,1)}</td><td>${f(s.eff,1)}</td><td>${f(s.med,1)}</td></tr>`;
+  }).join("");
+}
+
+function updateDishOut(){
+  const m = dishCasa(), q = v => isFinite(v) ? Math.round(v) : "–";
+  document.getElementById("oVCL").textContent = q(m.VCL);
+  document.getElementById("oVSL").textContent = q(m.VSL);
+  document.getElementById("oLIN").textContent = q(clamp(m.LIN,0,100));
+  document.getElementById("oMOT").textContent = Math.round(p.motile*100);
+  document.getElementById("oHYP").textContent = Math.round(p.hyper*100);
+  document.getElementById("oBCF").textContent = p.BCF.toFixed(1);
+}
+
+function writeCond(){
+  const m = dishCasa(), q = v => isFinite(v) ? Math.round(v) : "–";
+  document.getElementById("cond").innerHTML =
+    `<b>この条件で流しています</b>` +
+    `<span class="pill">${state.T.toFixed(1)} °C</span>` +
+    `<span class="pill">pH ${state.pH.toFixed(1)}</span>` +
+    `<span class="pill">${state.mu.toFixed(1)} mPa·s</span>` +
+    `<span class="pill">PTX ${state.ptx.toFixed(1)} mM</span>` +
+    `<span class="pill">赤色光 ${state.light ? "あり" : "なし"}</span>` +
+    `<span class="pill">VCL ${q(m.VCL)} ・ VSL ${q(m.VSL)} ・ LIN ${q(clamp(m.LIN,0,100))}%</span>`;
+}
+
+/* ================= ループ ================= */
+let lastT = 0, acc = 0;
+function loop(now){
+  const dt = Math.min((now-lastT)/1000, .05) || .016; lastT = now;
+  if(stage === 1){ stepDish(dt); renderDish(); }
+  else { stepRace(); renderLanes(); }
+  acc += dt;
+  if(acc > .25){
+    acc = 0;
+    if(stage === 1) updateDishOut();
+    else { renderTable(); renderChart(); document.getElementById("clock").textContent = tSec.toFixed(0); }
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ================= UI ================= */
+function syncLabels(){
+  document.getElementById("vT").textContent = state.T.toFixed(1)+" °C";
+  document.getElementById("vP").textContent = state.pH.toFixed(1);
+  document.getElementById("vM").textContent = state.mu.toFixed(1)+" mPa·s";
+  document.getElementById("vX").textContent = state.ptx.toFixed(1)+" mM";
+  document.getElementById("sT").value = state.T;
+  document.getElementById("sP").value = state.pH;
+  document.getElementById("sM").value = state.mu;
+  document.getElementById("sX").value = state.ptx;
+  document.getElementById("sL").checked = state.light;
+  p = params(state);
+}
+[["sT","T"],["sP","pH"],["sM","mu"],["sX","ptx"]].forEach(([id,key])=>{
+  document.getElementById(id).addEventListener("input", e=>{
+    state[key] = +e.target.value; syncLabels(); markPreset(null); updateDishOut();
+  });
+});
+document.getElementById("sL").addEventListener("change", e=>{
+  state.light = e.target.checked; syncLabels(); markPreset(null); updateDishOut();
+});
+
+const pbox = document.getElementById("presets");
+function markPreset(name){ [...pbox.children].forEach(b=>b.classList.toggle("on", b.textContent===name)); }
+Object.keys(PRESETS).forEach(name=>{
+  const b = document.createElement("button");
+  b.textContent = name;
+  b.addEventListener("click", ()=>{ Object.assign(state, PRESETS[name]); syncLabels(); markPreset(name); updateDishOut(); });
+  pbox.appendChild(b);
+});
+
+function seg(id, fn){
+  const box = document.getElementById(id);
+  box.addEventListener("click", e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    [...box.children].forEach(x=>x.classList.toggle("on", x===b));
+    fn(+b.dataset.v);
+  });
+}
+seg("segWin", v=>{ winSec = v; document.getElementById("winLab").textContent = v; });
+seg("segSpd", v=>{ speed = v; });
+seg("segDish", v=>{ N_DISH = v; makeDish(); });
+seg("segN",    v=>{ N_CELL = v; resetRace(); renderTable(); renderChart(); });
+seg("segEnd",  v=>{ openEnd = !!v; resetRace(); renderTable(); renderChart(); });
+
+function setStage(n){
+  stage = n;
+  document.getElementById("step1").classList.toggle("on", n===1);
+  document.getElementById("step2").classList.toggle("on", n===2);
+  if(n===2){ writeCond(); resetRace(); renderTable(); renderChart(); }
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+document.getElementById("bGo").addEventListener("click", ()=>setStage(2));
+document.getElementById("bBack").addEventListener("click", ()=>setStage(1));
+document.getElementById("bReset").addEventListener("click", ()=>{ resetRace(); renderTable(); renderChart(); });
+
+const tabs = document.getElementById("tabs");
+tabs.addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  [...tabs.children].forEach(x=>x.classList.toggle("on", x===b));
+  ["sim","read","src"].forEach(k=>
+    document.getElementById("p-"+k).classList.toggle("on", k===b.dataset.p));
+});
+
+makeDish();
+syncLabels(); markPreset("保存精液"); updateDishOut(); renderTable(); renderChart();
+requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>

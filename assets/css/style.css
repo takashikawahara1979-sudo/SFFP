@@ -449,4 +449,7 @@ footer .fmark { color: var(--sprout); }
 .co2-strip { border-color: rgba(74,144,194,.5); }
 .co2-strip:hover { border-color: #4a90c2; }
 .co2-strip .explain-strip-text em { color: #4a90c2; }
+.sperm-strip { border-color: rgba(111,95,168,.5); }
+.sperm-strip:hover { border-color: #6f5fa8; }
+.sperm-strip .explain-strip-text em { color: #6f5fa8; }
 @media (max-width: 560px) { .explain-strip { flex-direction: column; gap: 5px; text-align: center; border-radius: 22px; padding: 15px 22px; } .explain-strip-text em { display: block; margin-left: 0; margin-top: 3px; } }
